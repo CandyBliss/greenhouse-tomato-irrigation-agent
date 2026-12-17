@@ -342,7 +342,7 @@ class AgentChatRequest(StrictModel):
     profile_id: str
     message: str = Field(min_length=1, max_length=500)
     session_id: str = Field(default="web-default", min_length=1, max_length=64)
-    engine: Literal["rule", "llm", "llm_no_tools"] = "rule"
+    engine: Literal["rule", "llm", "llm_no_tools"] = "llm"
     user_id: str = Field(default="operator", min_length=1, max_length=64)
 
 

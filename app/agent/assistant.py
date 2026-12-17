@@ -159,7 +159,7 @@ class Assistant:
         profile_id: str,
         session_id: str = "S-default",
         *,
-        engine: str = "rule",
+        engine: str = "llm",
         allowed: list[str] | None = None,
         user_id: str = "operator",
         client_factory: Callable[[], ChatClient] | None = None,

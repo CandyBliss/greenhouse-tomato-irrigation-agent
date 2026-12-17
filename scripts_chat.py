@@ -22,7 +22,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--case", default=CASE_IDS[0], choices=CASE_IDS)
     parser.add_argument("--scenario", default="dry", choices=SCENARIOS)
-    parser.add_argument("--engine", default="rule", choices=["rule", "llm", "llm_no_tools"])
+    parser.add_argument("--engine", default="llm", choices=["rule", "llm", "llm_no_tools"])
     parser.add_argument("--pump-fault", action="store_true")
     args = parser.parse_args()
 

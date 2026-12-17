@@ -16,6 +16,8 @@ def test_home_page_and_static_assets_are_available():
     assert 'id="anomaly-alert-banner"' in home.text
     assert 'id="live-auto-triage"' in home.text
     assert '<option value="llm" selected>' in home.text
+    assert 'id="engine-select" autocomplete="off"' in home.text
+    assert "engineSelect.value = 'llm'" in js.text
     assert "updateAlertBanner" in js.text
     assert client.get("/favicon.ico").status_code == 204
 

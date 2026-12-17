@@ -417,6 +417,7 @@ el('live-toggle-btn').addEventListener('click', async () => {
 });
 
 (async function init() {
+  engineSelect.value = 'llm';
   updateSessionUI('诊断中', null);
   await loadProfiles();
   await loadProfileDetail();
