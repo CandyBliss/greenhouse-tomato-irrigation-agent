@@ -15,6 +15,7 @@ def test_home_page_and_static_assets_are_available():
     assert "/v1/agent/chat" in js.text
     assert 'id="anomaly-alert-banner"' in home.text
     assert 'id="live-auto-triage"' in home.text
+    assert '<option value="llm" selected>' in home.text
     assert "updateAlertBanner" in js.text
     assert client.get("/favicon.ico").status_code == 204
 
