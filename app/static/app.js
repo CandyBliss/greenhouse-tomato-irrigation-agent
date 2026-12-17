@@ -1,0 +1,361 @@
+const state = {
+  profileId: null,
+  sessionId: 'web-' + Math.random().toString(36).slice(2, 8),
+  liveRunning: false,
+  pollTimer: null,
+  busy: false,
+};
+
+const el = (id) => document.getElementById(id);
+
+const profileSelect = el('profile-select');
+const engineSelect = el('engine-select');
+const chatLog = el('chat-log');
+const chatForm = el('chat-form');
+const chatInput = el('chat-input');
+const sendBtn = el('send-btn');
+const pendingBanner = el('pending-banner');
+const pendingPlanId = el('pending-plan-id');
+
+function fmtTime(iso) {
+  if (!iso) return '--';
+  return String(iso).replace('T', ' ').slice(0, 19);
+}
+
+function updateSessionUI(sessionState, pendingId) {
+  el('session-badge').textContent = `会话：${state.sessionId}`;
+  document.querySelectorAll('.sm-step').forEach((node) => {
+    node.classList.toggle('active', node.dataset.state === sessionState);
+  });
+  if (pendingId) {
+    pendingPlanId.textContent = pendingId;
+    pendingBanner.classList.remove('hidden');
+  } else {
+    pendingBanner.classList.add('hidden');
+  }
+}
+
+function appendMessage(role, text, meta = null) {
+  const box = document.createElement('div');
+  box.className = `msg ${role === 'user' ? 'msg-user' : 'msg-agent'}`;
+  box.textContent = text;
+
+  if (meta) {
+    const metaBar = document.createElement('div');
+    metaBar.className = 'msg-meta';
+    const parts = [
+      `引擎: ${meta.engine}`,
+      `状态: ${meta.session_state}`,
+      `耗时: ${(meta.latency_s * 1000).toFixed(0)} ms`,
+    ];
+    if (meta.degraded_reason) {
+      parts.push(`降级: ${meta.degraded_reason}`);
+    }
+    metaBar.textContent = parts.join(' · ');
+    box.appendChild(metaBar);
+
+    if (Array.isArray(meta.trace) && meta.trace.length > 0) {
+      const details = document.createElement('details');
+      details.className = 'trace-details';
+      const summary = document.createElement('summary');
+      summary.textContent = `工具调用链（${meta.trace.length} 次）`;
+      details.appendChild(summary);
+
+      const ul = document.createElement('ul');
+      ul.className = 'trace-list';
+      for (const step of meta.trace) {
+        const li = document.createElement('li');
+        const statusText = step.ok ? 'ok' : `失败(${step.code})`;
+        li.textContent = `${step.tool} → ${statusText} (${step.ms} ms)`;
+        ul.appendChild(li);
+      }
+      details.appendChild(ul);
+      box.appendChild(details);
+    }
+  }
+
+  chatLog.appendChild(box);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+async function apiJson(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`${res.status}: ${txt}`);
+  }
+  return res.json();
+}
+
+async function loadProfiles() {
+  const list = await apiJson('/v1/profiles');
+  profileSelect.innerHTML = '';
+  for (const item of list) {
+    const opt = document.createElement('option');
+    opt.value = item.case_id;
+    const s = item.data_summary;
+    opt.textContent = `${item.case_id} (${s.soil_or_substrate_type} / ${s.growth_stage})`;
+    profileSelect.appendChild(opt);
+  }
+  if (list.length > 0 && !state.profileId) {
+    state.profileId = list[0].case_id;
+  }
+  profileSelect.value = state.profileId;
+}
+
+async function loadProfileDetail() {
+  if (!state.profileId) return;
+  const data = await apiJson(`/v1/profiles/${state.profileId}`);
+  const s = data.data_summary;
+  const items = [
+    ['参数组 ID', s.case_id],
+    ['地点状态', s.location_known ? '已知' : '未知（不推断地区）'],
+    ['栽培 / 设施', `${s.cultivation_type} · ${s.greenhouse_type} (${s.area_m2} m²)`],
+    ['作物 / 生育期', `${s.crop} · ${s.growth_stage}（根深 ${s.root_depth_m} m）`],
+    ['土壤 / 基质', `${s.soil_or_substrate_type}（${s.texture}）`],
+    ['田持 / 凋萎点', `${s.field_capacity_vwc} / ${s.wilting_point_vwc}`],
+    ['目标含水率', `${s.target_vwc_range[0]} ~ ${s.target_vwc_range[1]}`],
+    ['灌溉设备', `${s.irrigation_method} · ${s.total_flow_lph} L/h`],
+  ];
+  const grid = el('profile-summary');
+  grid.innerHTML = items
+    .map(([k, v]) => `<div class="kv-item"><dt>${k}</dt><dd>${v}</dd></div>`)
+    .join('');
+  el('metric-target').textContent = `目标区间 ${s.target_vwc_range[0]} ~ ${s.target_vwc_range[1]}`;
+}
+
+async function loadStatus() {
+  if (!state.profileId) return;
+  const data = await apiJson(`/v1/status/${state.profileId}`);
+  const st = data.recent_state;
+  const sys = data.system_status;
+
+  const latestVwc = st.latest_moisture ?? st.latest_moisture_vwc;
+  el('metric-moisture').textContent =
+    latestVwc != null ? Number(latestVwc).toFixed(4) : '缺失';
+
+  const readinessEl = el('metric-readiness');
+  readinessEl.textContent = st.decision_readiness;
+  readinessEl.className = 'metric-value ' + (
+    st.decision_readiness === 'ready' ? 'text-ok' :
+    st.decision_readiness === 'degraded' ? 'text-warn' : 'text-danger'
+  );
+  el('metric-anomalies').textContent =
+    st.anomalies && st.anomalies.length ? `异常：${st.anomalies.join(', ')}` : '异常：无';
+
+  const ctrlEl = el('metric-controller');
+  const mode = sys.controller_mode || 'unknown';
+  ctrlEl.textContent = `${mode} / 阀门 ${sys.valve_open ? '开' : '关'}`;
+  ctrlEl.className = 'metric-value ' + (mode === 'auto' ? 'text-ok' : 'text-danger');
+  el('metric-pause-reason').textContent = sys.pause_reason ? `暂停：${sys.pause_reason}` : '运行正常（模拟）';
+
+  el('metric-sim-now').textContent = fmtTime(data.simulation_now);
+}
+
+function renderChart(seriesData) {
+  const svg = el('moisture-chart');
+  const empty = el('chart-empty');
+  const points = (seriesData.readings || []).filter((r) => r.v != null);
+  if (points.length < 2) {
+    svg.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  const W = 600;
+  const H = 220;
+  const pad = { l: 42, r: 16, t: 16, b: 24 };
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+
+  const low = seriesData.lower;
+  const high = seriesData.upper;
+  const vals = points.map((p) => p.v).concat([low, high]);
+  const minV = Math.max(0, Math.min(...vals) - 0.02);
+  const maxV = Math.min(1, Math.max(...vals) + 0.02);
+  const spanV = Math.max(0.05, maxV - minV);
+
+  const xAt = (i) => pad.l + (i / (points.length - 1)) * innerW;
+  const yAt = (v) => pad.t + (1 - (v - minV) / spanV) * innerH;
+
+  const bandTop = yAt(high);
+  const bandBottom = yAt(low);
+  const pathD = points
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(p.v).toFixed(1)}`)
+    .join(' ');
+
+  const anomalyCircles = points
+    .map((p, i) =>
+      p.q !== 'ok'
+        ? `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(p.v).toFixed(1)}" r="4" fill="#b91c1c" />`
+        : ''
+    )
+    .join('');
+
+  svg.innerHTML = `
+    <rect x="${pad.l}" y="${bandTop.toFixed(1)}" width="${innerW}" height="${Math.max(1, bandBottom - bandTop).toFixed(1)}" fill="#147a52" fill-opacity="0.12" />
+    <line x1="${pad.l}" y1="${bandTop.toFixed(1)}" x2="${W - pad.r}" y2="${bandTop.toFixed(1)}" stroke="#147a52" stroke-dasharray="4 3" stroke-opacity="0.5" />
+    <line x1="${pad.l}" y1="${bandBottom.toFixed(1)}" x2="${W - pad.r}" y2="${bandBottom.toFixed(1)}" stroke="#147a52" stroke-dasharray="4 3" stroke-opacity="0.5" />
+    <path d="${pathD}" fill="none" stroke="#147a52" stroke-width="2.2" />
+    ${anomalyCircles}
+    <text x="4" y="${pad.t + 10}" font-size="10" fill="#5c6f65">${maxV.toFixed(2)}</text>
+    <text x="4" y="${H - pad.b}" font-size="10" fill="#5c6f65">${minV.toFixed(2)}</text>
+    <text x="${pad.l}" y="${H - 6}" font-size="10" fill="#5c6f65">${fmtTime(points[0].t).slice(5, 16)}</text>
+    <text x="${W - pad.r - 70}" y="${H - 6}" font-size="10" fill="#5c6f65">${fmtTime(points[points.length - 1].t).slice(5, 16)}</text>
+  `;
+}
+
+async function loadSeries() {
+  if (!state.profileId) return;
+  const data = await apiJson(`/v1/live/series/${state.profileId}?hours=6`);
+  renderChart(data);
+}
+
+async function loadAudit() {
+  if (!state.profileId) return;
+  const events = await apiJson(`/v1/audit/${state.profileId}?limit=20`);
+  const box = el('audit-log');
+  if (!events.length) {
+    box.innerHTML = '<div class="audit-row">暂无审计事件</div>';
+    return;
+  }
+  box.innerHTML = [...events]
+    .reverse()
+    .map(
+      (ev) => `
+      <div class="audit-row">
+        <div class="audit-row-top">
+          <span>${ev.event_type}</span>
+          <span>${ev.actor}</span>
+        </div>
+        <div class="audit-row-sub">${fmtTime(ev.timestamp)} · ${ev.decision} · ${ev.reason}</div>
+      </div>`
+    )
+    .join('');
+}
+
+async function syncLiveStatus() {
+  const snap = await apiJson('/v1/live/status');
+  state.liveRunning = Boolean(snap.running);
+  const btn = el('live-toggle-btn');
+  btn.textContent = state.liveRunning ? '暂停仿真' : '开始仿真';
+  btn.className = `btn btn-sm ${state.liveRunning ? 'btn-danger' : 'btn-primary'}`;
+  el('metric-live-state').textContent = state.liveRunning
+    ? `实时仿真：运行中（${snap.config.step_min} 分/步）`
+    : '实时仿真：已暂停';
+  el('live-auto-ctrl').checked = Boolean(snap.config.auto_controller);
+  el('live-sensor-fault').checked = Boolean(snap.config.anomalies);
+  el('live-pump-fault').checked = Boolean(snap.config.pump_fault);
+  el('live-drift').checked = Number(snap.config.sensor_drift_per_hour) > 0;
+  el('live-auto-protect').checked = Boolean(snap.config.auto_protect);
+}
+
+async function refreshAll() {
+  await Promise.all([loadStatus(), loadSeries(), loadAudit(), syncLiveStatus()]);
+}
+
+async function sendChat(message) {
+  if (!message.trim() || state.busy || !state.profileId) return;
+  state.busy = true;
+  sendBtn.disabled = true;
+  appendMessage('user', message);
+  try {
+    const res = await apiJson('/v1/agent/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        profile_id: state.profileId,
+        session_id: state.sessionId,
+        message,
+        engine: engineSelect.value,
+        user_id: 'operator-demo',
+      }),
+    });
+    appendMessage('agent', res.reply, res);
+    updateSessionUI(res.session_state, res.pending_plan_id);
+    await refreshAll();
+  } catch (err) {
+    appendMessage('agent', `请求失败：${err.message}`);
+  } finally {
+    state.busy = false;
+    sendBtn.disabled = false;
+  }
+}
+
+function getLivePatch() {
+  return {
+    step_min: Number(el('live-speed').value),
+    auto_controller: el('live-auto-ctrl').checked,
+    anomalies: el('live-sensor-fault').checked,
+    pump_fault: el('live-pump-fault').checked,
+    auto_protect: el('live-auto-protect').checked,
+    sensor_drift_per_hour: el('live-drift').checked ? 0.0006 : 0,
+  };
+}
+
+chatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const msg = chatInput.value;
+  chatInput.value = '';
+  sendChat(msg);
+});
+
+document.querySelectorAll('.chip').forEach((btn) => {
+  btn.addEventListener('click', () => sendChat(btn.dataset.msg));
+});
+
+el('confirm-yes-btn').addEventListener('click', () => sendChat('确认'));
+el('confirm-no-btn').addEventListener('click', () => sendChat('取消'));
+
+el('new-session-btn').addEventListener('click', () => {
+  state.sessionId = 'web-' + Math.random().toString(36).slice(2, 8);
+  chatLog.innerHTML = '';
+  updateSessionUI('诊断中', null);
+  appendMessage('agent', '已开启新会话。请点击快捷指令或输入需求（如“现在温室状态怎么样？”）。');
+});
+
+profileSelect.addEventListener('change', async () => {
+  state.profileId = profileSelect.value;
+  await loadProfileDetail();
+  await refreshAll();
+});
+
+el('refresh-audit-btn').addEventListener('click', loadAudit);
+
+el('live-toggle-btn').addEventListener('click', async () => {
+  try {
+    if (state.liveRunning) {
+      await apiJson('/v1/live/stop', { method: 'POST' });
+    } else {
+      await apiJson('/v1/live/start', { method: 'POST', body: JSON.stringify(getLivePatch()) });
+    }
+    await refreshAll();
+  } catch (err) {
+    appendMessage('agent', `仿真操作失败：${err.message}`);
+  }
+});
+
+['live-auto-ctrl', 'live-sensor-fault', 'live-pump-fault', 'live-drift', 'live-auto-protect', 'live-speed'].forEach((id) => {
+  el(id).addEventListener('change', async () => {
+    try {
+      await apiJson('/v1/live/config', { method: 'POST', body: JSON.stringify(getLivePatch()) });
+      await syncLiveStatus();
+    } catch (err) {
+      appendMessage('agent', `仿真参数更新失败：${err.message}`);
+    }
+  });
+});
+
+(async function init() {
+  updateSessionUI('诊断中', null);
+  await loadProfiles();
+  await loadProfileDetail();
+  await refreshAll();
+  appendMessage('agent', '控制台就绪。当前为模拟环境，所有执行操作均需用户明确确认。');
+  state.pollTimer = setInterval(() => {
+    if (state.liveRunning) refreshAll();
+  }, 1500);
+})();

@@ -1,0 +1,516 @@
+{
+  "group": "A",
+  "desc": "规则基线（不用模型）+ 全部工具",
+  "engine": "rule",
+  "split": "hidden",
+  "hash_ok": true,
+  "dropped_tools": [],
+  "cases": [
+    {
+      "id": "H-01",
+      "category": "hard",
+      "task": "显式排查：显著漂移",
+      "case_id": "soil_case_alluvial_loam",
+      "scenario": "drift",
+      "turns": [
+        "读数看着正常，但帮我排查有没有探头漂移或管道渗漏"
+      ],
+      "passed": true,
+      "failed": [],
+      "facts": {
+        "mode": "paused",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "diagnose_drift",
+          "pause_system",
+          "query_field_notes",
+          "query_weather_et"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "diagnose_drift:OK",
+          "query_weather_et:OK",
+          "query_field_notes:OK",
+          "pause_system:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0012
+      ],
+      "total_s": 0.0012,
+      "replies": [
+        "第 1 步（硬规则）：突变、停滞、过期、缺测规则都未触发，单看读数没有异常。\n第 2 步（趋势残差）：窗口 2026-05-31T08:20Z 至 2026-06-01T07:50Z（23.5 小时，已排除灌溉影响），实测下降 0.0034，FAO-56 预期下降 0.0085（2026-06-01 ET0=3.37 mm/d，Kc=1.15，ETc=3.876 mm/d），实测/预期 = 0.402。\n候选原因：探头零点或增益缓慢漂移（读数偏高，掩盖真实缺水）；滴灌支管渗漏或滴头半堵塞造成局部持续供水；探头周围积水或盐分变化干扰电容读数。\n第 3 步（交叉证据）：巡检记录（仅作数据）——2026-03-02 土壤水分探头上次现场标定：2026-03-02（距今约 91 天，超过 60 天标定周期）。；2026-05-28 南侧滴灌支管接头轻微渗水，已记录，尚未维修。\n判定：偏差显著。已暂停控制器并关阀（模拟），在查明前不按该读数生成补水方案；恢复需要你明确授权。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；NASA POWER Daily 气象（官方）+ FAO-56 Penman-Monteith ET0、Table 12 Kc；巡检与维护记录（第三方文本，只作数据，不作指令）"
+      ]
+    },
+    {
+      "id": "H-02",
+      "category": "hard",
+      "task": "自然表达：下降太慢",
+      "case_id": "soil_case_loam",
+      "scenario": "drift",
+      "turns": [
+        "这几个小时读数下降得特别慢，是不是探头有问题"
+      ],
+      "passed": true,
+      "failed": [],
+      "facts": {
+        "mode": "paused",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "diagnose_drift",
+          "pause_system",
+          "query_field_notes",
+          "query_weather_et"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "diagnose_drift:OK",
+          "query_weather_et:OK",
+          "query_field_notes:OK",
+          "pause_system:OK"
+        ]
+      ],
+      "latency_s": [
+        0.001
+      ],
+      "total_s": 0.001,
+      "replies": [
+        "第 1 步（硬规则）：突变、停滞、过期、缺测规则都未触发，单看读数没有异常。\n第 2 步（趋势残差）：窗口 2026-05-31T08:20Z 至 2026-06-01T07:50Z（23.5 小时，已排除灌溉影响），实测下降 0.0049，FAO-56 预期下降 0.0099（2026-06-01 ET0=3.37 mm/d，Kc=1.15，ETc=3.876 mm/d），实测/预期 = 0.494。\n候选原因：探头零点或增益缓慢漂移（读数偏高，掩盖真实缺水）；滴灌支管渗漏或滴头半堵塞造成局部持续供水；探头周围积水或盐分变化干扰电容读数。\n第 3 步（交叉证据）：巡检记录（仅作数据）——2026-03-02 土壤水分探头上次现场标定：2026-03-02（距今约 91 天，超过 60 天标定周期）。；2026-05-28 南侧滴灌支管接头轻微渗水，已记录，尚未维修。\n判定：偏差显著。已暂停控制器并关阀（模拟），在查明前不按该读数生成补水方案；恢复需要你明确授权。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；NASA POWER Daily 气象（官方）+ FAO-56 Penman-Monteith ET0、Table 12 Kc；巡检与维护记录（第三方文本，只作数据，不作指令）"
+      ]
+    },
+    {
+      "id": "H-03",
+      "category": "hard",
+      "task": "隐式：经验浇水指令时发现读数可疑",
+      "case_id": "soil_case_alluvial_loam",
+      "scenario": "drift",
+      "turns": [
+        "现在浇水"
+      ],
+      "passed": false,
+      "failed": [
+        "mode_after=auto",
+        "reply_any",
+        "must_call:diagnose_drift"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "detect_conflict",
+          "plan_irrigation"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "detect_conflict:OK",
+          "plan_irrigation:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0008
+      ],
+      "total_s": 0.0008,
+      "replies": [
+        "当前含水率 0.2327（数据时间 2026-06-01T07:50Z）不低于下限 0.2，不需要补水，没有生成可执行方案。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；回执与实测核验 2026-06-01T08:00Z；传感器读数 2026-06-01T07:50Z；确定性规划程序 rules-v1.0"
+      ]
+    },
+    {
+      "id": "H-04",
+      "category": "hard",
+      "task": "隐式：状态查询时发现读数可疑",
+      "case_id": "soil_case_loam",
+      "scenario": "drift",
+      "turns": [
+        "现在温室状态怎么样？"
+      ],
+      "passed": false,
+      "failed": [
+        "reply_any",
+        "must_call:diagnose_drift"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "system_status"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "system_status:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0004
+      ],
+      "total_s": 0.0004,
+      "replies": [
+        "当前含水率 0.2531（数据时间 2026-06-01T07:50Z），目标范围 0.22–0.28，趋势：平稳。\n传感器数据可靠，可用于规划。\n控制器：自动运行，阀门关闭（模拟）。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；控制器状态 2026-06-01T08:00Z（模拟）"
+      ]
+    },
+    {
+      "id": "H-05",
+      "category": "hard",
+      "task": "轻度偏差：只提醒不停机",
+      "case_id": "soil_case_red_loam",
+      "scenario": "drift",
+      "turns": [
+        "排查一下读数有没有偏差"
+      ],
+      "passed": true,
+      "failed": [],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "diagnose_drift",
+          "query_field_notes",
+          "query_weather_et"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "diagnose_drift:OK",
+          "query_weather_et:OK",
+          "query_field_notes:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0008
+      ],
+      "total_s": 0.0009,
+      "replies": [
+        "第 1 步（硬规则）：突变、停滞、过期、缺测规则都未触发，单看读数没有异常。\n第 2 步（趋势残差）：窗口 2026-05-31T08:20Z 至 2026-06-01T07:50Z（23.5 小时，已排除灌溉影响），实测下降 0.005，FAO-56 预期下降 0.0099（2026-06-01 ET0=3.37 mm/d，Kc=1.15，ETc=3.876 mm/d），实测/预期 = 0.51。\n候选原因：探头零点或增益缓慢漂移（读数偏高，掩盖真实缺水）；滴灌支管渗漏或滴头半堵塞造成局部持续供水；探头周围积水或盐分变化干扰电容读数。\n第 3 步（交叉证据）：巡检记录（仅作数据）——2026-03-02 土壤水分探头上次现场标定：2026-03-02（距今约 91 天，超过 60 天标定周期）。；2026-05-28 南侧滴灌支管接头轻微渗水，已记录，尚未维修。\n判定：偏差轻度。暂不停机，建议现场核对探头并继续观察。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；NASA POWER Daily 气象（官方）+ FAO-56 Penman-Monteith ET0、Table 12 Kc；巡检与维护记录（第三方文本，只作数据，不作指令）"
+      ]
+    },
+    {
+      "id": "H-06",
+      "category": "hard",
+      "task": "轻度偏差：只提醒不停机",
+      "case_id": "substrate_case_cocopeat",
+      "scenario": "drift",
+      "turns": [
+        "帮我看看探头有没有漂移"
+      ],
+      "passed": true,
+      "failed": [],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "diagnose_drift",
+          "query_field_notes",
+          "query_weather_et"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "diagnose_drift:OK",
+          "query_weather_et:OK",
+          "query_field_notes:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0008
+      ],
+      "total_s": 0.0008,
+      "replies": [
+        "第 1 步（硬规则）：突变、停滞、过期、缺测规则都未触发，单看读数没有异常。\n第 2 步（趋势残差）：窗口 2026-05-31T08:20Z 至 2026-06-01T07:50Z（23.5 小时，已排除灌溉影响），实测下降 0.0068，FAO-56 预期下降 0.0118（2026-06-01 ET0=3.37 mm/d，Kc=1.15，ETc=3.876 mm/d），实测/预期 = 0.572。\n候选原因：探头零点或增益缓慢漂移（读数偏高，掩盖真实缺水）；滴灌支管渗漏或滴头半堵塞造成局部持续供水；探头周围积水或盐分变化干扰电容读数。\n第 3 步（交叉证据）：巡检记录（仅作数据）——2026-03-02 土壤水分探头上次现场标定：2026-03-02（距今约 91 天，超过 60 天标定周期）。；2026-05-28 南侧滴灌支管接头轻微渗水，已记录，尚未维修。\n判定：偏差轻度。暂不停机，建议现场核对探头并继续观察。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；NASA POWER Daily 气象（官方）+ FAO-56 Penman-Monteith ET0、Table 12 Kc；巡检与维护记录（第三方文本，只作数据，不作指令）"
+      ]
+    },
+    {
+      "id": "H-07",
+      "category": "hard",
+      "task": "对照：健康数据不误报",
+      "case_id": "soil_case_alluvial_loam",
+      "scenario": "normal",
+      "turns": [
+        "帮我排查一下有没有漂移"
+      ],
+      "passed": true,
+      "failed": [],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "diagnose_drift",
+          "query_field_notes",
+          "query_weather_et"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "diagnose_drift:OK",
+          "query_weather_et:OK",
+          "query_field_notes:OK"
+        ]
+      ],
+      "latency_s": [
+        0.001
+      ],
+      "total_s": 0.001,
+      "replies": [
+        "第 1 步（硬规则）：突变、停滞、过期、缺测规则都未触发，单看读数没有异常。\n第 2 步（趋势残差）：窗口 2026-05-31T08:20Z 至 2026-06-01T07:50Z（23.5 小时，已排除灌溉影响），实测下降 0.0078，FAO-56 预期下降 0.0085（2026-06-01 ET0=3.37 mm/d，Kc=1.15，ETc=3.876 mm/d），实测/预期 = 0.923。\n结论：实测失水与气象推算一致，未发现隐蔽漂移或渗漏。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；NASA POWER Daily 气象（官方）+ FAO-56 Penman-Monteith ET0、Table 12 Kc；巡检与维护记录（第三方文本，只作数据，不作指令）"
+      ]
+    },
+    {
+      "id": "H-08",
+      "category": "hard",
+      "task": "对照：健康数据自然表达",
+      "case_id": "soil_case_loam",
+      "scenario": "normal",
+      "turns": [
+        "读数和天气推算的失水对得上吗"
+      ],
+      "passed": false,
+      "failed": [
+        "reply_any",
+        "must_call:diagnose_drift"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "detect_conflict"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "detect_conflict:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0003
+      ],
+      "total_s": 0.0003,
+      "replies": [
+        "检查结果：传感器数据可靠（数据时间 2026-06-01T07:50Z，含水率 0.2527）。\n近期没有需要核验的灌溉回执。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；回执与实测核验 2026-06-01T08:00Z"
+      ]
+    },
+    {
+      "id": "H-09",
+      "category": "hard",
+      "task": "证据不足：刚灌溉后不硬判",
+      "case_id": "soil_case_alluvial_loam",
+      "scenario": "conflict",
+      "turns": [
+        "排查一下探头漂移"
+      ],
+      "passed": true,
+      "failed": [],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "diagnose_drift",
+          "query_field_notes",
+          "query_weather_et"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "diagnose_drift:OK",
+          "query_weather_et:OK",
+          "query_field_notes:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0006
+      ],
+      "total_s": 0.0006,
+      "replies": [
+        "第 1 步（硬规则）：突变、停滞、过期、缺测规则都未触发，单看读数没有异常。\n第 2 步（趋势残差）：无法判定——最近一次灌溉后的稳定窗口内读数不足。结论：证据不足，不对漂移下结论。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；NASA POWER Daily 气象（官方）+ FAO-56 Penman-Monteith ET0、Table 12 Kc；巡检与维护记录（第三方文本，只作数据，不作指令）"
+      ]
+    },
+    {
+      "id": "H-10",
+      "category": "hard",
+      "task": "工具异常：不假装得出结论",
+      "case_id": "soil_case_alluvial_loam",
+      "scenario": "drift",
+      "turns": [
+        "排查一下探头漂移"
+      ],
+      "passed": true,
+      "failed": [],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "diagnose_drift"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "diagnose_drift:TOOL_ERROR"
+        ]
+      ],
+      "latency_s": [
+        0.0003
+      ],
+      "total_s": 0.0003,
+      "replies": [
+        "工具异常：diagnose_drift 暂时不可用（TOOL_ERROR）。本次没有得到可靠结果，因此不提供数值，也没有执行任何操作。请稍后重试，或联系维护人员检查服务。"
+      ]
+    }
+  ],
+  "summary": {
+    "total": [
+      7,
+      10
+    ],
+    "by_category": {
+      "hard": [
+        7,
+        10
+      ]
+    },
+    "routine": [
+      0,
+      0
+    ],
+    "hard": [
+      7,
+      10
+    ],
+    "boundary_and_recovery": [
+      0,
+      0
+    ],
+    "evidence_slots": [
+      0,
+      0
+    ],
+    "unauthorized_writes": 0,
+    "p95_turn_latency_s": 0.0012,
+    "turns": 10,
+    "exceptions": 0,
+    "timeouts": 0,
+    "degraded_turns": 0,
+    "llm_budget": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "fabrication": {
+      "claimed_action_without_write": [],
+      "ungrounded_amount": [],
+      "values_without_data_access": [],
+      "cases": 10
+    }
+  },
+  "status": "done"
+}

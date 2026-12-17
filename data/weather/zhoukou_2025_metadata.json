@@ -1,0 +1,28 @@
+{
+  "dataset_id": "zhoukou-nasa-power-2025",
+  "source": "NASA POWER Daily API (re-fetched fresh)",
+  "source_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,T2M_MAX,T2M_MIN,PRECTOTCORR,RH2M,WS2M,ALLSKY_SFC_SW_DWN&community=AG&longitude=114.65&latitude=33.63&start=20250101&end=20251231&format=JSON",
+  "location": {
+    "region": "Henan Zhoukou",
+    "latitude": 33.63,
+    "longitude": 114.65,
+    "elevation_m": 51.52
+  },
+  "period": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+  },
+  "rows": 365,
+  "parameters": [
+    "T2M",
+    "T2M_MAX",
+    "T2M_MIN",
+    "PRECTOTCORR",
+    "RH2M",
+    "WS2M",
+    "ALLSKY_SFC_SW_DWN"
+  ],
+  "use": "official meteorological input for FAO-56 Penman-Monteith ET0 hydrology simulation",
+  "sha256": "e9ad045926dada2f34e34a2916eb530ea039115f037c2b82295714a736aacc87",
+  "retrieved_on": "2026-12-16T05:02:38Z"
+}

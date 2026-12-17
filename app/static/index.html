@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>温室番茄水分管理智能体 · 安全受控控制台</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot" aria-hidden="true"></div>
+      <div>
+        <h1>温室番茄水分管理智能体</h1>
+        <p class="subtitle">安全门控 · 确定性规划 · 模拟控制器（不接真实阀门）</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="control-group">
+        <span>测试参数组</span>
+        <select id="profile-select"></select>
+      </label>
+      <label class="control-group">
+        <span>推理引擎</span>
+        <select id="engine-select">
+          <option value="rule">规则基线（本地确定性）</option>
+          <option value="llm">大模型 + 工具（需配置密钥）</option>
+        </select>
+      </label>
+      <button id="new-session-btn" class="btn btn-secondary" type="button">新会话</button>
+    </div>
+  </header>
+
+  <section class="status-strip" aria-label="系统实时状态">
+    <div class="metric-card">
+      <span class="metric-label">最新含水率</span>
+      <strong id="metric-moisture" class="metric-value">--</strong>
+      <span id="metric-target" class="metric-sub">目标区间 --</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">数据可靠性</span>
+      <strong id="metric-readiness" class="metric-value">--</strong>
+      <span id="metric-anomalies" class="metric-sub">异常：无</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">控制器 / 阀门</span>
+      <strong id="metric-controller" class="metric-value">--</strong>
+      <span id="metric-pause-reason" class="metric-sub">模拟模式</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">仿真时钟</span>
+      <strong id="metric-sim-now" class="metric-value">--</strong>
+      <span id="metric-live-state" class="metric-sub">实时仿真：未启动</span>
+    </div>
+  </section>
+
+  <section class="state-machine-bar" aria-label="会话状态机">
+    <span class="sm-title">会话状态机</span>
+    <div class="sm-steps" id="sm-steps">
+      <span class="sm-step" data-state="诊断中">诊断中</span>
+      <span class="sm-arrow">→</span>
+      <span class="sm-step" data-state="待确认">待确认</span>
+      <span class="sm-arrow">→</span>
+      <span class="sm-step" data-state="执行中">执行中</span>
+      <span class="sm-arrow">→</span>
+      <span class="sm-step" data-state="结束">结束</span>
+      <span class="sm-sep">|</span>
+      <span class="sm-step" data-state="待复核">待复核</span>
+      <span class="sm-arrow">→</span>
+      <span class="sm-step" data-state="已复核">已复核</span>
+    </div>
+    <span id="session-badge" class="badge">会话：--</span>
+  </section>
+
+  <main class="workspace">
+    <!-- Left: Multi-turn Agent Chat -->
+    <section class="panel chat-panel">
+      <div class="panel-header">
+        <div>
+          <h2>多轮 Agent 对话</h2>
+          <p class="panel-desc">模型仅负责理解与编排，写入操作必须经用户明确确认与一次性令牌校验</p>
+        </div>
+      </div>
+
+      <div class="quick-actions" role="toolbar" aria-label="快捷指令">
+        <button class="chip" data-msg="现在温室状态怎么样？">状态核验</button>
+        <button class="chip" data-msg="土壤有点干，帮我补水">申请补水方案</button>
+        <button class="chip" data-msg="刚才那次灌水的回执可信吗">核验回执冲突</button>
+        <button class="chip" data-msg="读数看着正常，但帮我排查有没有探头漂移或管道渗漏">排查隐蔽异常</button>
+        <button class="chip" data-msg="做一次近7天管理复盘">7天复盘</button>
+        <button class="chip" data-msg="推进 2 小时">推进 2 小时</button>
+        <button class="chip" data-msg="恢复自动控制">恢复自动</button>
+      </div>
+
+      <div id="pending-banner" class="pending-banner hidden">
+        <div>
+          <strong>待确认灌溉方案：</strong>
+          <span id="pending-plan-id"></span>
+          <span class="pending-hint">（请核对水量与时长后明确确认或取消）</span>
+        </div>
+        <div class="pending-actions">
+          <button id="confirm-yes-btn" class="btn btn-primary btn-sm" type="button">确认执行（模拟）</button>
+          <button id="confirm-no-btn" class="btn btn-secondary btn-sm" type="button">取消方案</button>
+        </div>
+      </div>
+
+      <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+      <form id="chat-form" class="chat-input-bar">
+        <input id="chat-input" type="text" autocomplete="off"
+               placeholder="输入指令，如：土壤有点干，帮我补水 / 确认 / 推进 2 小时 / 为什么按根区深度折算？">
+        <button id="send-btn" class="btn btn-primary" type="submit">发送</button>
+      </form>
+    </section>
+
+    <!-- Right: Live Telemetry, Profile & Audit -->
+    <aside class="side-panels">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>实时含水率趋势</h2>
+            <p class="panel-desc">绿色带为目标含水率区间，红点为异常读数，竖线为模拟灌溉</p>
+          </div>
+          <div class="live-btns">
+            <button id="live-toggle-btn" class="btn btn-primary btn-sm" type="button">开始仿真</button>
+          </div>
+        </div>
+
+        <div class="live-controls">
+          <label class="toggle-item">
+            <input type="checkbox" id="live-auto-ctrl" checked>
+            <span>自动控制器</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="live-sensor-fault">
+            <span>随机传感器异常</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="live-pump-fault">
+            <span>注入水泵故障</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="live-drift">
+            <span>注入探头漂移（隐蔽）</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="live-auto-protect" checked>
+            <span>异常自动保护</span>
+          </label>
+          <label class="speed-select">
+            <span>速度</span>
+            <select id="live-speed">
+              <option value="5">5 分/秒</option>
+              <option value="15">15 分/秒</option>
+              <option value="30">30 分/秒</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="chart-wrap">
+          <svg id="moisture-chart" viewBox="0 0 600 220" preserveAspectRatio="none" aria-label="含水率折线图"></svg>
+          <div id="chart-empty" class="chart-empty">暂无传感器序列数据</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>当前参数画像摘要</h2>
+            <p class="panel-desc">地点未知（不推断地区），仅作实验设定值</p>
+          </div>
+        </div>
+        <dl id="profile-summary" class="kv-grid"></dl>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>安全审计日志（模拟）</h2>
+            <p class="panel-desc">记录令牌签发、写前复核、暂停/恢复与工具调用</p>
+          </div>
+          <button id="refresh-audit-btn" class="btn btn-secondary btn-sm" type="button">刷新</button>
+        </div>
+        <div id="audit-log" class="audit-log"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

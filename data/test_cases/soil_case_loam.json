@@ -1,0 +1,39 @@
+{
+  "profile_id": "soil_case_loam",
+  "engineering": {
+    "greenhouse_type": "multi_span_glass",
+    "area_m2": 80,
+    "cultivation_type": "soil"
+  },
+  "crop": {
+    "species": "tomato",
+    "cultivar": "generic_red",
+    "growth_stage": "fruit_filling",
+    "root_depth_m": 0.3
+  },
+  "soil_or_substrate": {
+    "type": "loam",
+    "texture": "loam",
+    "field_capacity_vwc": 0.28,
+    "wilting_point_vwc": 0.12,
+    "target_lower_vwc": 0.22,
+    "target_upper_vwc": 0.28,
+    "source": "FAO-56 Table 19 (USDA loam: FC 0.20-0.30, WP 0.07-0.17) & Table 22 (tomato p=0.40); field calibration required",
+    "confidence": 0.85
+  },
+  "irrigation": {
+    "method": "drip",
+    "total_flow_lph": 2400,
+    "efficiency": 0.9,
+    "max_single_volume_l": 1200,
+    "max_single_duration_min": 30,
+    "cooldown_min": 20
+  },
+  "safety": {
+    "require_user_confirmation": true,
+    "sensor_stale_minutes": 180,
+    "token_ttl_seconds": 300,
+    "allow_agent_resume": false
+  },
+  "profile_version": "soil-test-v1"
+}

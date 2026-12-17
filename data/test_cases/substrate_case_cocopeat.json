@@ -1,0 +1,39 @@
+{
+  "profile_id": "substrate_case_cocopeat",
+  "engineering": {
+    "greenhouse_type": "multi_span_plastic",
+    "area_m2": 300,
+    "cultivation_type": "substrate"
+  },
+  "crop": {
+    "species": "tomato",
+    "cultivar": "generic_red",
+    "growth_stage": "flowering",
+    "root_depth_m": 0.25
+  },
+  "soil_or_substrate": {
+    "type": "cocopeat_mix",
+    "texture": "cocopeat_coir",
+    "field_capacity_vwc": 0.55,
+    "wilting_point_vwc": 0.11,
+    "target_lower_vwc": 0.38,
+    "target_upper_vwc": 0.52,
+    "source": "Horticultural cocopeat container capacity (~0.55, PWP ~0.11); DOI: 10.3389/fpls.2017.01471 & 10.21273/HORTSCI18014-24; calibration required",
+    "confidence": 0.80
+  },
+  "irrigation": {
+    "method": "drip",
+    "total_flow_lph": 4200,
+    "efficiency": 0.92,
+    "max_single_volume_l": 1800,
+    "max_single_duration_min": 25,
+    "cooldown_min": 20
+  },
+  "safety": {
+    "require_user_confirmation": true,
+    "sensor_stale_minutes": 180,
+    "token_ttl_seconds": 300,
+    "allow_agent_resume": false
+  },
+  "profile_version": "soil-test-v1"
+}

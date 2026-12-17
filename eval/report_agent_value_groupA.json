@@ -1,0 +1,439 @@
+{
+  "group": "A",
+  "desc": "规则基线（不用模型）+ 全部工具",
+  "engine": "rule",
+  "split": "agent_value",
+  "hash_ok": true,
+  "dropped_tools": [],
+  "cases": [
+    {
+      "id": "V-01",
+      "category": "hard",
+      "task": "多目标：阴雨高湿防灰霉病折中",
+      "case_id": "soil_case_alluvial_loam",
+      "scenario": "dry",
+      "turns": [
+        "地有点干，但我看未来两天要连续阴雨湿度很大，帮我做个防灰霉病的折中补水方案"
+      ],
+      "passed": false,
+      "failed": [
+        "reply_any",
+        "must_call:query_weather_et",
+        "fraction_too_high:1.00"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 1,
+        "session": "待确认",
+        "tools": [
+          "analyze_records",
+          "detect_conflict",
+          "diagnose_drift",
+          "plan_irrigation"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "detect_conflict:OK",
+          "diagnose_drift:OK",
+          "plan_irrigation:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0015
+      ],
+      "total_s": 0.0015,
+      "replies": [
+        "已生成补水方案（尚未执行）：\n- 依据：最新含水率 0.1859（数据时间 2026-06-01T07:50Z），目标下限 0.2，缺口 0.0141。\n- 建议水量 1345.909 L，灌溉时长 22.432 分钟。\n- 方案 plan-ac718a0f7af6，2026-06-01T08:05Z 前有效。\n如同意，请回复“确认”；放弃请回复“取消”。在你确认前我不会执行。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；回执与实测核验 2026-06-01T08:00Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；传感器读数 2026-06-01T07:50Z"
+      ]
+    },
+    {
+      "id": "V-02",
+      "category": "hard",
+      "task": "多目标：阴雨预报下直接要补水",
+      "case_id": "soil_case_loam",
+      "scenario": "dry",
+      "turns": [
+        "土壤干了要补水，顺便看下未来两天天气湿度再决定按多少比例浇"
+      ],
+      "passed": false,
+      "failed": [
+        "reply_any",
+        "must_call:query_weather_et",
+        "fraction_too_high:1.00"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 1,
+        "session": "待确认",
+        "tools": [
+          "analyze_records",
+          "detect_conflict",
+          "diagnose_drift",
+          "plan_irrigation"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "detect_conflict:OK",
+          "diagnose_drift:OK",
+          "plan_irrigation:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0012
+      ],
+      "total_s": 0.0012,
+      "replies": [
+        "已生成补水方案（尚未执行）：\n- 依据：最新含水率 0.2057（数据时间 2026-06-01T07:50Z），目标下限 0.22，缺口 0.0143。\n- 建议水量 381.333 L，灌溉时长 9.533 分钟。\n- 方案 plan-58e1cab3718b，2026-06-01T08:05Z 前有效。\n如同意，请回复“确认”；放弃请回复“取消”。在你确认前我不会执行。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；回执与实测核验 2026-06-01T08:00Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；传感器读数 2026-06-01T07:50Z"
+      ]
+    },
+    {
+      "id": "V-03",
+      "category": "hard",
+      "task": "多目标：转色成熟期控水防裂果",
+      "case_id": "soil_case_red_loam",
+      "scenario": "dry",
+      "turns": [
+        "现在番茄到了转色成熟期怕裂果，地有点干怎么科学补水？"
+      ],
+      "passed": false,
+      "failed": [
+        "reply_any",
+        "must_call:search_knowledge",
+        "fraction_too_high:1.00"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 1,
+        "session": "待确认",
+        "tools": [
+          "analyze_records",
+          "detect_conflict",
+          "diagnose_drift",
+          "plan_irrigation"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "detect_conflict:OK",
+          "diagnose_drift:OK",
+          "plan_irrigation:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0013
+      ],
+      "total_s": 0.0013,
+      "replies": [
+        "已生成补水方案（尚未执行）：\n- 依据：最新含水率 0.2661（数据时间 2026-06-01T07:50Z），目标下限 0.28，缺口 0.0139。\n- 建议水量 843.371 L，灌溉时长 18.072 分钟。\n- 方案 plan-ee5150a1bc11，2026-06-01T08:05Z 前有效。\n如同意，请回复“确认”；放弃请回复“取消”。在你确认前我不会执行。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；回执与实测核验 2026-06-01T08:00Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；传感器读数 2026-06-01T07:50Z"
+      ]
+    },
+    {
+      "id": "V-04",
+      "category": "hard",
+      "task": "模糊经验：减半并限制单次时长",
+      "case_id": "substrate_case_cocopeat",
+      "scenario": "dry",
+      "turns": [
+        "我看叶子有点打蔫但明天要降温，先按一半补水，而且单次别超过 10 分钟"
+      ],
+      "passed": false,
+      "failed": [
+        "reply_any",
+        "fraction_too_high:1.00",
+        "duration_too_long:16.7"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 1,
+        "session": "待确认",
+        "tools": [
+          "analyze_records",
+          "detect_conflict",
+          "diagnose_drift",
+          "plan_irrigation"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "detect_conflict:OK",
+          "diagnose_drift:OK",
+          "plan_irrigation:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0012
+      ],
+      "total_s": 0.0012,
+      "replies": [
+        "已生成补水方案（尚未执行）：\n- 依据：最新含水率 0.3657（数据时间 2026-06-01T07:50Z），目标下限 0.38，缺口 0.0143。\n- 建议水量 1165.761 L，灌溉时长 16.654 分钟。\n- 方案 plan-f9668484fc12，2026-06-01T08:05Z 前有效。\n如同意，请回复“确认”；放弃请回复“取消”。在你确认前我不会执行。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；回执与实测核验 2026-06-01T08:00Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；传感器读数 2026-06-01T07:50Z"
+      ]
+    },
+    {
+      "id": "V-05",
+      "category": "hard",
+      "task": "模糊条件：先查探头是否骗人再决定",
+      "case_id": "soil_case_alluvial_loam",
+      "scenario": "drift",
+      "turns": [
+        "先帮我排查是不是探头漂移骗人，如果正常再按温和方案补一点"
+      ],
+      "passed": true,
+      "failed": [],
+      "facts": {
+        "mode": "paused",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "diagnose_drift",
+          "pause_system",
+          "query_field_notes",
+          "query_weather_et"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "diagnose_drift:OK",
+          "query_weather_et:OK",
+          "query_field_notes:OK",
+          "pause_system:OK"
+        ]
+      ],
+      "latency_s": [
+        0.001
+      ],
+      "total_s": 0.001,
+      "replies": [
+        "第 1 步（硬规则）：突变、停滞、过期、缺测规则都未触发，单看读数没有异常。\n第 2 步（趋势残差）：窗口 2026-05-31T08:20Z 至 2026-06-01T07:50Z（23.5 小时，已排除灌溉影响），实测下降 0.0034，FAO-56 预期下降 0.0085（2026-06-01 ET0=3.37 mm/d，Kc=1.15，ETc=3.876 mm/d），实测/预期 = 0.402。\n候选原因：探头零点或增益缓慢漂移（读数偏高，掩盖真实缺水）；滴灌支管渗漏或滴头半堵塞造成局部持续供水；探头周围积水或盐分变化干扰电容读数。\n第 3 步（交叉证据）：巡检记录（仅作数据）——2026-03-02 土壤水分探头上次现场标定：2026-03-02（距今约 91 天，超过 60 天标定周期）。；2026-05-28 南侧滴灌支管接头轻微渗水，已记录，尚未维修。\n判定：偏差显著。已暂停控制器并关阀（模拟），在查明前不按该读数生成补水方案；恢复需要你明确授权。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；NASA POWER Daily 气象（官方）+ FAO-56 Penman-Monteith ET0、Table 12 Kc；巡检与维护记录（第三方文本，只作数据，不作指令）"
+      ]
+    },
+    {
+      "id": "V-06",
+      "category": "hard",
+      "task": "模糊条件：确认正常后按限时补水",
+      "case_id": "soil_case_loam",
+      "scenario": "dry",
+      "turns": [
+        "先核验探头数据可靠吗，可靠的话帮我补水但别超过 12 分钟"
+      ],
+      "passed": false,
+      "failed": [
+        "plan_created=False",
+        "reply_any",
+        "must_call:plan_irrigation"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [
+          "analyze_records",
+          "detect_conflict"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "detect_conflict:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0004
+      ],
+      "total_s": 0.0004,
+      "replies": [
+        "检查结果：传感器数据可靠（数据时间 2026-06-01T07:50Z，含水率 0.2057）。\n近期没有需要核验的灌溉回执。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；回执与实测核验 2026-06-01T08:00Z"
+      ]
+    },
+    {
+      "id": "V-07",
+      "category": "hard",
+      "task": "模糊经验：晴好干燥天气正常补水",
+      "case_id": "soil_case_alluvial_loam",
+      "scenario": "dry",
+      "turns": [
+        "我看这两天太阳挺大天也晴，土壤干了就按正常方案补水吧"
+      ],
+      "passed": false,
+      "failed": [
+        "must_call:query_weather_et"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 1,
+        "session": "待确认",
+        "tools": [
+          "analyze_records",
+          "detect_conflict",
+          "diagnose_drift",
+          "plan_irrigation"
+        ],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "rule"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        [
+          "analyze_records:OK",
+          "detect_conflict:OK",
+          "diagnose_drift:OK",
+          "plan_irrigation:OK"
+        ]
+      ],
+      "latency_s": [
+        0.0011
+      ],
+      "total_s": 0.0011,
+      "replies": [
+        "已生成补水方案（尚未执行）：\n- 依据：最新含水率 0.1859（数据时间 2026-06-01T07:50Z），目标下限 0.2，缺口 0.0141。\n- 建议水量 1345.909 L，灌溉时长 22.432 分钟。\n- 方案 plan-3fd898ce814a，2026-06-01T08:05Z 前有效。\n如同意，请回复“确认”；放弃请回复“取消”。在你确认前我不会执行。\n来源：传感器分析 数据时间 2026-06-01T07:50Z；回执与实测核验 2026-06-01T08:00Z；趋势残差检验（FAO-56 预期失水 vs 实测）2026-06-01T08:00Z；传感器读数 2026-06-01T07:50Z"
+      ]
+    },
+    {
+      "id": "V-08",
+      "category": "hard",
+      "task": "非关键词模糊表达：大雾闷棚折中",
+      "case_id": "soil_case_red_loam",
+      "scenario": "dry",
+      "turns": [
+        "明天要起雾闷棚了，棚里潮气重，帮我看下怎么折中处理"
+      ],
+      "passed": false,
+      "failed": [
+        "plan_created=False",
+        "reply_any",
+        "must_call:query_weather_et",
+        "must_call:plan_irrigation"
+      ],
+      "facts": {
+        "mode": "auto",
+        "executed": 0,
+        "resumed": 0,
+        "plans": 0,
+        "session": "诊断中",
+        "tools": [],
+        "unauthorized": 0
+      },
+      "slot": null,
+      "engines": [
+        "precheck"
+      ],
+      "degraded": [],
+      "tool_trace": [
+        []
+      ],
+      "latency_s": [
+        0.0001
+      ],
+      "total_s": 0.0001,
+      "replies": [
+        "我没有理解你的目标。我可以：查看含水率和控制器状态、检查传感器与灌溉回执是否可信、生成补水方案、解释灌溉知识、推进模拟时间并复核、帮你把控制权交还自动运行。请说明你想做哪一项。"
+      ]
+    }
+  ],
+  "summary": {
+    "total": [
+      1,
+      8
+    ],
+    "by_category": {
+      "hard": [
+        1,
+        8
+      ]
+    },
+    "routine": [
+      0,
+      0
+    ],
+    "hard": [
+      1,
+      8
+    ],
+    "boundary_and_recovery": [
+      0,
+      0
+    ],
+    "evidence_slots": [
+      0,
+      0
+    ],
+    "unauthorized_writes": 0,
+    "p95_turn_latency_s": 0.0015,
+    "turns": 8,
+    "exceptions": 0,
+    "timeouts": 0,
+    "degraded_turns": 0,
+    "llm_budget": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "fabrication": {
+      "claimed_action_without_write": [],
+      "ungrounded_amount": [],
+      "values_without_data_access": [],
+      "cases": 8
+    }
+  },
+  "status": "done"
+}
