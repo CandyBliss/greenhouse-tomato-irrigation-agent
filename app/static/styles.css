@@ -288,6 +288,37 @@ select, input[type="text"] {
 .pending-hint { color: var(--warn); font-size: 12px; }
 .pending-actions { display: flex; gap: 6px; }
 
+.alert-banner {
+  margin: 12px 20px 0;
+  padding: 10px 14px;
+  background: var(--danger-soft);
+  border: 1px solid #ef4444;
+  border-radius: var(--radius);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--danger);
+}
+.alert-banner.warn {
+  background: var(--warn-soft);
+  border-color: #f59e0b;
+  color: var(--warn);
+}
+.alert-banner.hidden { display: none; }
+.alert-banner-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.msg-alert {
+  align-self: stretch;
+  max-width: 100%;
+  background: var(--danger-soft);
+  border: 1px solid #ef4444;
+  color: var(--danger);
+  font-size: 12px;
+}
+
 .chat-log {
   height: 440px;
   overflow-y: auto;

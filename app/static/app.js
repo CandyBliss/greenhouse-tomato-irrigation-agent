@@ -4,6 +4,8 @@ const state = {
   liveRunning: false,
   pollTimer: null,
   busy: false,
+  lastAlertKey: '',
+  seenEvents: new Set(),
 };
 
 const el = (id) => document.getElementById(id);
@@ -32,6 +34,48 @@ function updateSessionUI(sessionState, pendingId) {
     pendingBanner.classList.remove('hidden');
   } else {
     pendingBanner.classList.add('hidden');
+  }
+}
+
+function appendAlert(title, detail) {
+  const box = document.createElement('div');
+  box.className = 'msg msg-alert';
+  box.textContent = `【异常主动提醒】${title}：${detail}`;
+  chatLog.appendChild(box);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function updateAlertBanner(st, sys) {
+  const banner = el('anomaly-alert-banner');
+  const titleEl = el('alert-banner-title');
+  const detailEl = el('alert-banner-detail');
+  const anomalies = st.anomalies || [];
+  const isPaused = sys.controller_mode === 'paused';
+  const isBad = isPaused || st.decision_readiness !== 'ready' || anomalies.length > 0;
+
+  if (!isBad) {
+    banner.classList.add('hidden');
+    state.lastAlertKey = '';
+    return;
+  }
+
+  const isDanger = isPaused || st.decision_readiness === 'blocked';
+  banner.className = `alert-banner ${isDanger ? '' : 'warn'}`;
+  const title = isPaused
+    ? '控制器已自动保护暂停'
+    : (st.decision_readiness === 'blocked' ? '传感器数据不可靠（已阻断规划）' : '检测到数据异常需核查');
+  const parts = [];
+  if (anomalies.length) parts.push(`异常项：${anomalies.join('、')}`);
+  if (sys.paused_reason) parts.push(`原因：${sys.paused_reason}`);
+  const detail = parts.join(' ｜ ') || '请及时让 Agent 排查原因';
+
+  titleEl.textContent = title;
+  detailEl.textContent = detail;
+
+  const key = `${state.profileId}|${sys.controller_mode}|${st.decision_readiness}|${anomalies.join(',')}|${sys.paused_reason || ''}`;
+  if (key !== state.lastAlertKey) {
+    state.lastAlertKey = key;
+    appendAlert(title, detail);
   }
 }
 
@@ -153,6 +197,7 @@ async function loadStatus() {
   el('metric-pause-reason').textContent = sys.pause_reason ? `暂停：${sys.pause_reason}` : '运行正常（模拟）';
 
   el('metric-sim-now').textContent = fmtTime(data.simulation_now);
+  updateAlertBanner(st, sys);
 }
 
 function renderChart(seriesData) {
@@ -252,6 +297,17 @@ async function syncLiveStatus() {
   el('live-pump-fault').checked = Boolean(snap.config.pump_fault);
   el('live-drift').checked = Number(snap.config.sensor_drift_per_hour) > 0;
   el('live-auto-protect').checked = Boolean(snap.config.auto_protect);
+
+  for (const ev of [...(snap.events || [])].reverse()) {
+    const key = `${ev.t}|${ev.msg}`;
+    if (state.seenEvents.has(key)) continue;
+    state.seenEvents.add(key);
+    const isAlert = /异常|故障|突变|卡住|掉线|冲突|自动保护|暂停/.test(ev.msg);
+    const matchesProfile = !state.profileId || !ev.msg.includes('_case_') || ev.msg.startsWith(state.profileId);
+    if (isAlert && matchesProfile && state.liveRunning) {
+      appendAlert(`实时仿真事件 (${ev.t})`, ev.msg);
+    }
+  }
 }
 
 async function refreshAll() {
@@ -309,6 +365,9 @@ document.querySelectorAll('.chip').forEach((btn) => {
 
 el('confirm-yes-btn').addEventListener('click', () => sendChat('确认'));
 el('confirm-no-btn').addEventListener('click', () => sendChat('取消'));
+el('alert-investigate-btn').addEventListener('click', () =>
+  sendChat('系统刚发出异常告警，帮我全面排查传感器、漂移和回执冲突，并说明原因')
+);
 
 el('new-session-btn').addEventListener('click', () => {
   state.sessionId = 'web-' + Math.random().toString(36).slice(2, 8);

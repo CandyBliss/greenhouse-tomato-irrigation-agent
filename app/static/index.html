@@ -55,6 +55,14 @@
     </div>
   </section>
 
+  <section id="anomaly-alert-banner" class="alert-banner hidden" role="alert" aria-live="assertive">
+    <div class="alert-banner-body">
+      <strong id="alert-banner-title">检测到异常告警</strong>
+      <span id="alert-banner-detail"></span>
+    </div>
+    <button id="alert-investigate-btn" class="btn btn-danger btn-sm" type="button">让 Agent 排查</button>
+  </section>
+
   <section class="state-machine-bar" aria-label="会话状态机">
     <span class="sm-title">会话状态机</span>
     <div class="sm-steps" id="sm-steps">
