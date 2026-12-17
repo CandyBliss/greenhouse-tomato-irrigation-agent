@@ -202,7 +202,10 @@ async function loadStatus() {
   const mode = sys.controller_mode || 'unknown';
   ctrlEl.textContent = `${mode} / 阀门 ${sys.valve_open ? '开' : '关'}`;
   ctrlEl.className = 'metric-value ' + (mode === 'auto' ? 'text-ok' : 'text-danger');
-  el('metric-pause-reason').textContent = sys.pause_reason ? `暂停：${sys.pause_reason}` : '运行正常（模拟）';
+  const reason = sys.paused_reason ?? sys.pause_reason;
+  el('metric-pause-reason').textContent = reason
+    ? `暂停：${reason}`
+    : (mode === 'paused' ? '已暂停（模拟）' : '运行正常（模拟）');
 
   el('metric-sim-now').textContent = fmtTime(data.simulation_now);
   updateAlertBanner(st, sys);
@@ -211,8 +214,9 @@ async function loadStatus() {
 function renderChart(seriesData) {
   const svg = el('moisture-chart');
   const empty = el('chart-empty');
-  const points = (seriesData.readings || []).filter((r) => r.v != null);
-  if (points.length < 2) {
+  const raw = seriesData.readings || [];
+  const valid = raw.filter((r) => r.v != null);
+  if (valid.length < 2) {
     svg.innerHTML = '';
     empty.classList.remove('hidden');
     return;
@@ -221,44 +225,87 @@ function renderChart(seriesData) {
 
   const W = 600;
   const H = 220;
-  const pad = { l: 42, r: 16, t: 16, b: 24 };
+  const pad = { l: 42, r: 16, t: 18, b: 24 };
   const innerW = W - pad.l - pad.r;
   const innerH = H - pad.t - pad.b;
 
   const low = seriesData.lower;
   const high = seriesData.upper;
-  const vals = points.map((p) => p.v).concat([low, high]);
+  const vals = valid.map((p) => p.v).concat([low, high]);
+  if (seriesData.true_vwc != null) vals.push(seriesData.true_vwc);
   const minV = Math.max(0, Math.min(...vals) - 0.02);
   const maxV = Math.min(1, Math.max(...vals) + 0.02);
   const spanV = Math.max(0.05, maxV - minV);
 
-  const xAt = (i) => pad.l + (i / (points.length - 1)) * innerW;
+  const times = raw.map((r) => Date.parse(r.t));
+  const tMin = times[0];
+  const tMax = Math.max(tMin + 60000, times[times.length - 1]);
+  const xAtMs = (ms) => pad.l + ((ms - tMin) / (tMax - tMin)) * innerW;
   const yAt = (v) => pad.t + (1 - (v - minV) / spanV) * innerH;
 
   const bandTop = yAt(high);
   const bandBottom = yAt(low);
-  const pathD = points
-    .map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(p.v).toFixed(1)}`)
-    .join(' ');
 
-  const anomalyCircles = points
-    .map((p, i) =>
-      p.q !== 'ok'
-        ? `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(p.v).toFixed(1)}" r="4" fill="#b91c1c" />`
-        : ''
-    )
+  // Build polyline path with breaks across missing readings.
+  let pathD = '';
+  let penUp = true;
+  raw.forEach((p, i) => {
+    if (p.v == null) {
+      penUp = true;
+      return;
+    }
+    const cmd = penUp ? 'M' : 'L';
+    pathD += `${cmd}${xAtMs(times[i]).toFixed(1)},${yAt(p.v).toFixed(1)} `;
+    penUp = false;
+  });
+
+  // Vertical dashed blue lines for executed irrigations.
+  const irrLines = (seriesData.irrigations || [])
+    .map((irr) => {
+      const ms = Date.parse(irr.t);
+      if (Number.isNaN(ms) || ms < tMin || ms > tMax) return '';
+      const x = xAtMs(ms).toFixed(1);
+      return `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${H - pad.b}" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="3 3" stroke-opacity="0.75" />`;
+    })
     .join('');
+
+  // Red markers for spike / stuck / missing readings.
+  const anomalyMarkers = raw
+    .map((p, i) => {
+      const x = xAtMs(times[i]).toFixed(1);
+      if (p.v == null || p.flag === 'missing') {
+        return `<line x1="${x}" y1="${H - pad.b - 6}" x2="${x}" y2="${H - pad.b}" stroke="#b91c1c" stroke-width="2" />`;
+      }
+      if (p.flag === 'spike' || p.flag === 'stuck' || p.q !== 'ok') {
+        return `<circle cx="${x}" cy="${yAt(p.v).toFixed(1)}" r="3.6" fill="#b91c1c" />`;
+      }
+      return '';
+    })
+    .join('');
+
+  // Optional true-moisture reference when probe bias drifts away from physical truth.
+  const latestV = valid[valid.length - 1].v;
+  let trueLine = '';
+  if (seriesData.true_vwc != null && Math.abs(latestV - seriesData.true_vwc) >= 0.004) {
+    const ty = yAt(seriesData.true_vwc).toFixed(1);
+    trueLine = `
+      <line x1="${pad.l}" y1="${ty}" x2="${W - pad.r}" y2="${ty}" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5 3" />
+      <text x="${pad.l + 4}" y="${Math.max(pad.t + 10, Number(ty) - 4)}" font-size="10" fill="#b45309">真实含水率 ≈ ${seriesData.true_vwc.toFixed(4)}（探头已漂移）</text>
+    `;
+  }
 
   svg.innerHTML = `
     <rect x="${pad.l}" y="${bandTop.toFixed(1)}" width="${innerW}" height="${Math.max(1, bandBottom - bandTop).toFixed(1)}" fill="#147a52" fill-opacity="0.12" />
     <line x1="${pad.l}" y1="${bandTop.toFixed(1)}" x2="${W - pad.r}" y2="${bandTop.toFixed(1)}" stroke="#147a52" stroke-dasharray="4 3" stroke-opacity="0.5" />
     <line x1="${pad.l}" y1="${bandBottom.toFixed(1)}" x2="${W - pad.r}" y2="${bandBottom.toFixed(1)}" stroke="#147a52" stroke-dasharray="4 3" stroke-opacity="0.5" />
+    ${irrLines}
+    ${trueLine}
     <path d="${pathD}" fill="none" stroke="#147a52" stroke-width="2.2" />
-    ${anomalyCircles}
+    ${anomalyMarkers}
     <text x="4" y="${pad.t + 10}" font-size="10" fill="#5c6f65">${maxV.toFixed(2)}</text>
     <text x="4" y="${H - pad.b}" font-size="10" fill="#5c6f65">${minV.toFixed(2)}</text>
-    <text x="${pad.l}" y="${H - 6}" font-size="10" fill="#5c6f65">${fmtTime(points[0].t).slice(5, 16)}</text>
-    <text x="${W - pad.r - 70}" y="${H - 6}" font-size="10" fill="#5c6f65">${fmtTime(points[points.length - 1].t).slice(5, 16)}</text>
+    <text x="${pad.l}" y="${H - 6}" font-size="10" fill="#5c6f65">${fmtTime(raw[0].t).slice(5, 16)}</text>
+    <text x="${W - pad.r - 70}" y="${H - 6}" font-size="10" fill="#5c6f65">${fmtTime(raw[raw.length - 1].t).slice(5, 16)}</text>
   `;
 }
 
@@ -319,7 +366,8 @@ async function syncLiveStatus() {
 }
 
 async function refreshAll() {
-  await Promise.all([loadStatus(), loadSeries(), loadAudit(), syncLiveStatus()]);
+  await syncLiveStatus();
+  await Promise.all([loadStatus(), loadSeries(), loadAudit()]);
 }
 
 async function sendChat(message) {

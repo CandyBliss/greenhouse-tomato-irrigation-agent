@@ -216,3 +216,11 @@ def test_home_page_has_the_live_panel():
     assert 'id="moisture-chart"' in html and 'id="live-toggle-btn"' in html
     js = client.get("/static/app.js").text
     assert "/v1/live/start" in js and "/v1/live/series/" in js
+
+
+def test_live_series_marks_anomaly_flags_and_true_vwc():
+    wf, sim = make("stuck")
+    sim._true[CASE] = 0.215
+    s = sim.series(CASE, hours=12)
+    assert s["true_vwc"] == 0.215
+    assert any(r["flag"] == "stuck" for r in s["readings"])

@@ -408,16 +408,35 @@ class LiveSimulator:
             now = store.now()
             start = now - timedelta(hours=hours)
             soil = profile.soil_or_substrate
+            ordered = sorted(store.readings[profile_id], key=lambda r: r.timestamp)
+            analysis = analyze_series(
+                ordered,
+                store.irrigation_records[profile_id],
+                stale_minutes=profile.safety.sensor_stale_minutes,
+                now=now,
+            )
+            spikes = set(analysis.spike_timestamps)
+            stuck = set(analysis.stuck_timestamps)
+            rows = []
+            for r in ordered:
+                if r.timestamp < start:
+                    continue
+                flag = "ok"
+                if r.moisture_vwc is None or r.quality != "ok":
+                    flag = "missing"
+                elif r.timestamp in spikes:
+                    flag = "spike"
+                elif r.timestamp in stuck:
+                    flag = "stuck"
+                rows.append({"t": _iso(r.timestamp), "v": r.moisture_vwc, "q": r.quality, "flag": flag})
+            true_vwc = self._true.get(profile_id)
             return {
                 "profile_id": profile_id,
                 "now": _iso(now),
                 "lower": soil.target_lower_vwc,
                 "upper": soil.target_upper_vwc,
-                "readings": [
-                    {"t": _iso(r.timestamp), "v": r.moisture_vwc, "q": r.quality}
-                    for r in sorted(store.readings[profile_id], key=lambda r: r.timestamp)
-                    if r.timestamp >= start
-                ],
+                "true_vwc": round(true_vwc, 4) if true_vwc is not None else None,
+                "readings": rows,
                 "irrigations": [
                     {"t": _iso(r.timestamp), "volume_l": r.volume_l, "op": r.operation_id}
                     for r in store.irrigation_records[profile_id]
