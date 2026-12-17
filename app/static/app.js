@@ -76,6 +76,14 @@ function updateAlertBanner(st, sys) {
   if (key !== state.lastAlertKey) {
     state.lastAlertKey = key;
     appendAlert(title, detail);
+    const autoTriage = el('live-auto-triage')?.checked;
+    if (autoTriage && state.liveRunning && engineSelect.value === 'llm' && !state.busy) {
+      setTimeout(() => {
+        if (!state.busy && state.lastAlertKey === key) {
+          sendChat(`系统刚触发异常告警（${detail}），请立即调用工具核验传感器、残差漂移与回执冲突，给出故障归因和处置建议。`);
+        }
+      }, 0);
+    }
   }
 }
 
